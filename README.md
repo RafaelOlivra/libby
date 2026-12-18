@@ -10,7 +10,8 @@ toggling, persistence, and more. Perfect for quick prototyping or enhancing exis
 ## Features
 
 -   🎯 **DOM Helpers**: Quickly select, remove elements, check visibility, convert HTML strings.
--   🕹 **Event Management**: Debounce functions, dispatch/handle events, one-time listeners.
+-   🕹 **Event Management**: Debounce functions, dispatch/handle events, one-time listeners, event delegation.
+-   🧩 **Components**: Register initializers and bind them to elements with `data-component`.
 -   🎨 **Class Manipulation**: Add/remove/toggle classes on elements.
 -   💾 **Persistence**: Store data in localStorage, sessionStorage, or cookies.
 -   🌐 **URL Utilities**: Easily retrieve query parameters.
@@ -156,6 +157,16 @@ Attach a one-time listener.
 _once("#start", "click", () => console.log("clicked once"));
 ```
 
+#### `_delegate(parent, selector, event, callback)`
+
+Attach a single delegated listener to `parent`. When an event bubbles from a descendant matching `selector`, the callback runs with `(event, matchedElement, detail)`. Works for elements added to the DOM later (e.g. rendered via `innerHTML`), so dynamically generated markup needs no rebinding.
+
+```js
+_delegate(document, ".btn-remove", "click", (e, el) => {
+    console.log("Remove clicked:", el.dataset.id);
+});
+```
+
 #### `_dispatch(el, event, [detail], [delay])`
 
 Trigger a custom event.
@@ -170,6 +181,34 @@ Debounce a function.
 
 ```js
 _on(window, "scroll", _debounce(logScroll, 200));
+```
+
+#### `_ready(callback)`
+
+Run a callback once libby is ready and the DOM is parsed. If libby is already ready, the callback runs immediately (or on `DOMContentLoaded` while the document is still loading).
+
+```js
+_ready(() => {
+    console.log("Libby is ready");
+});
+```
+
+---
+
+### Components
+
+#### `_component(name, initFn)`
+
+Register a component initializer. On `libby:ready`, every element carrying `data-component="name"` is passed to the initializer (once per element). Initializers typically wire up `_on`/`_delegate` listeners and keep state in closure variables.
+
+```html
+<div data-component="dropdown">…</div>
+```
+
+```js
+_component("dropdown", (el) => {
+    _on(el, "click", () => _toggleClass(el, "open"));
+});
 ```
 
 ---

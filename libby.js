@@ -246,8 +246,7 @@ const _ready = (callback) => {
  * descendant matching `selector`, `callback` runs with the event, the
  * matched element and the event detail. This works for elements added to
  * the DOM after the listener was attached (e.g. rendered via innerHTML),
- * which makes it a drop-in replacement for inline `@click`-style handlers
- * in dynamically generated markup.
+ * so dynamically generated markup needs no rebinding.
  *
  * @param {LibbyTarget} parent
  * @param {string} selector
@@ -295,13 +294,12 @@ const _delegate = (parent, selector, eventName, callback) => {
 };
 
 /**
- * Component registry — a lightweight replacement for Alpine's
- * `Alpine.data(name, factory)` + `x-data="name($el)"` pattern.
+ * Component registry.
  *
- * Register a factory with `_component(name, initFn)`. On `libby:ready`,
- * every element carrying `data-component="name"` is passed to the factory
- * (once per element). Factories typically wire up `_on`/`_delegate`
- * listeners and keep state in closure variables — no reactivity involved.
+ * Register an initializer with `_component(name, initFn)`. On
+ * `libby:ready`, every element carrying `data-component="name"` is passed
+ * to the initializer (once per element). Initializers typically wire up
+ * `_on`/`_delegate` listeners and keep state in closure variables.
  *
  * @param {string} name
  * @param {(el: Element) => void} initFn
