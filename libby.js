@@ -5,7 +5,7 @@
  */
 
 /**
- * @typedef {string | Window | Document | Element | Element[] | NodeListOf<Element>} LibbyTarget
+ * @typedef {string | Window | Document | Element | Element[] | NodeListOf<Element> | NodeList} LibbyTarget
  * A selector or DOM element(s) accepted by RO Libby functions.
  */
 
@@ -140,7 +140,7 @@ const _dispatch = (el, eventName, detail = {}, delay = 0) => {
  *
  * @param {LibbyTarget} el
  * @param {string} eventName
- * @param {(ev: Event, detail?: any) => void} callback
+ * @param {(ev: any, detail?: any) => void} callback
  * @returns {{ remove: () => void }[]}
  *          Array of objects containing a `remove()` function.
  */
@@ -178,7 +178,7 @@ const _on = (el, eventName, callback) => {
  *
  * @param {LibbyTarget} el
  * @param {string} eventName
- * @param {(ev: Event, detail?: any) => void} callback
+ * @param {(ev: any, detail?: any) => void} callback
  * @returns {{ remove: () => void }[]}
  */
 const _once = (el, eventName, callback) => {
@@ -470,10 +470,11 @@ const _getUrlParam = (name, defaultValue = null) => {
  * Debounce a function.
  * @https://gist.github.com/nmsdvid/8807205
  *
- * @param {Function} func
+ * @template T
+ * @param {(...args: any[]) => T} func
  * @param {number} wait
  * @param {boolean} [immediate=false]
- * @returns {Function} Debounced wrapper.
+ * @returns {(...args: any[]) => void} Debounced wrapper.
  */
 const _debounce = (func, wait, immediate = false) => {
   var timeout;
