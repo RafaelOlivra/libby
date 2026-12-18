@@ -248,19 +248,28 @@ const _ready = (callback) => {
  * the DOM after the listener was attached (e.g. rendered via innerHTML),
  * so dynamically generated markup needs no rebinding.
  *
+ * Pass `{ capture: true }` as the last argument to listen during the
+ * capture phase instead of the bubble phase. Capture listeners on an
+ * ancestor run before handlers on descendants — useful when a descendant
+ * (or an intermediate container) stops propagation, e.g. Toastify's toast
+ * container, which would otherwise swallow clicks before they bubble to
+ * a document-level delegated listener.
+ *
  * @param {LibbyTarget} parent
  * @param {string} selector
  * @param {string} eventName
  * @param {(ev: Event, matchedEl: Element, detail?: any) => void} callback
+ * @param {{ capture?: boolean }} [options]
  * @returns {{ remove: () => void }[] | undefined}
  *          Array of objects containing a `remove()` function.
  */
-const _delegate = (parent, selector, eventName, callback) => {
+const _delegate = (parent, selector, eventName, callback, options = {}) => {
   const parents = _find(parent);
 
   // Bail if no parent was found
   if (parents.length === 0) return;
 
+  const capture = !!(options && options.capture);
   const eventListeners = [];
 
   parents.forEach((parentEl) => {
@@ -279,13 +288,13 @@ const _delegate = (parent, selector, eventName, callback) => {
       callback(e, matchedEl, e.detail);
     };
 
-    parentEl.addEventListener(eventName, eventListener);
+    parentEl.addEventListener(eventName, eventListener, { capture });
 
     _libbyLog("[_delegate] Added delegated listener:", eventName, selector);
 
     eventListeners.push({
       remove: function () {
-        parentEl.removeEventListener(eventName, eventListener);
+        parentEl.removeEventListener(eventName, eventListener, { capture });
       },
     });
   });
