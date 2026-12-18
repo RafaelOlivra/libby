@@ -157,13 +157,20 @@ Attach a one-time listener.
 _once("#start", "click", () => console.log("clicked once"));
 ```
 
-#### `_delegate(parent, selector, event, callback)`
+#### `_delegate(parent, selector, event, callback, [options])`
 
 Attach a single delegated listener to `parent`. When an event bubbles from a descendant matching `selector`, the callback runs with `(event, matchedElement, detail)`. Works for elements added to the DOM later (e.g. rendered via `innerHTML`), so dynamically generated markup needs no rebinding.
+
+Pass `{ capture: true }` as the last argument to listen during the capture phase instead of the bubble phase. Capture listeners on an ancestor run before handlers on descendants — useful when a descendant (or an intermediate container) stops propagation, e.g. Toastify's toast container, which would otherwise swallow clicks before they bubble to a document-level delegated listener.
 
 ```js
 _delegate(document, ".btn-remove", "click", (e, el) => {
     console.log("Remove clicked:", el.dataset.id);
+});
+
+// Capture phase: runs before inner handlers that stop propagation
+_delegate(document, ".toast-link", "click", (e) => e.preventDefault(), {
+    capture: true,
 });
 ```
 
@@ -258,6 +265,14 @@ Or shorthand:
 
 ```js
 const prefs = _persist("user_prefs");
+```
+
+#### `_persistRemove(key)`
+
+Remove a persisted value from all storages (session, local and cookies).
+
+```js
+_persistRemove("user_prefs");
 ```
 
 ---
