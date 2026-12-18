@@ -16,7 +16,10 @@ import {
     _persistGet as _persistGetType,
     _persistRemove as _persistRemoveType,
     _libbyLog as _libbyLogType,
-    _libbyInit as _libbyInitType
+    _libbyInit as _libbyInitType,
+    _ready as _readyType,
+    _delegate as _delegateType,
+    _component as _componentType
 } from './libby.js'
 
 declare global {
@@ -39,4 +42,7 @@ declare global {
     var _libbyLog: typeof _libbyLogType;
     var _libbyReady: boolean;
     var _libbyInit: typeof _libbyInitType;
+    var _ready: typeof _readyType;
+    var _delegate: typeof _delegateType;
+    var _component: typeof _componentType;
 }

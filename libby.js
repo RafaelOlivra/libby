@@ -1,5 +1,5 @@
 /**
- * RO Libby v1.0.9
+ * RO Libby v1.1.0
  * A collection of reusable JS utility functions for any project.
  * Released under the MIT license.
  */
@@ -209,6 +209,145 @@ const _once = (el, eventName, callback) => {
   });
 
   return eventListeners;
+};
+
+/**
+ * Run a callback once libby is ready (and the DOM is parsed).
+ *
+ * If libby is already ready, the callback runs immediately (on the next
+ * tick when the document is still loading). Otherwise it waits for the
+ * `libby:ready` event. This replaces ad-hoc polling loops such as
+ * `setInterval(() => { if (window._libbyReady) ... })`.
+ *
+ * @param {Function} callback
+ * @returns {void}
+ */
+const _ready = (callback) => {
+  if (typeof callback !== "function") return;
+
+  if (window._libbyReady) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => callback(), {
+        once: true,
+      });
+    } else {
+      callback();
+    }
+    return;
+  }
+
+  window.addEventListener("libby:ready", () => callback(), { once: true });
+};
+
+/**
+ * Delegate events to elements matching a selector.
+ *
+ * A single listener is attached to `parent`; when an event bubbles from a
+ * descendant matching `selector`, `callback` runs with the event, the
+ * matched element and the event detail. This works for elements added to
+ * the DOM after the listener was attached (e.g. rendered via innerHTML),
+ * which makes it a drop-in replacement for inline `@click`-style handlers
+ * in dynamically generated markup.
+ *
+ * @param {LibbyTarget} parent
+ * @param {string} selector
+ * @param {string} eventName
+ * @param {(ev: Event, matchedEl: Element, detail?: any) => void} callback
+ * @returns {{ remove: () => void }[] | undefined}
+ *          Array of objects containing a `remove()` function.
+ */
+const _delegate = (parent, selector, eventName, callback) => {
+  const parents = _find(parent);
+
+  // Bail if no parent was found
+  if (parents.length === 0) return;
+
+  const eventListeners = [];
+
+  parents.forEach((parentEl) => {
+    const eventListener = (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+
+      const matchedEl = target.closest(selector);
+      if (!matchedEl) return;
+
+      // Only handle matches inside this parent
+      if (parentEl !== document && parentEl !== window && !parentEl.contains(matchedEl)) {
+        return;
+      }
+
+      callback(e, matchedEl, e.detail);
+    };
+
+    parentEl.addEventListener(eventName, eventListener);
+
+    _libbyLog("[_delegate] Added delegated listener:", eventName, selector);
+
+    eventListeners.push({
+      remove: function () {
+        parentEl.removeEventListener(eventName, eventListener);
+      },
+    });
+  });
+
+  return eventListeners;
+};
+
+/**
+ * Component registry — a lightweight replacement for Alpine's
+ * `Alpine.data(name, factory)` + `x-data="name($el)"` pattern.
+ *
+ * Register a factory with `_component(name, initFn)`. On `libby:ready`,
+ * every element carrying `data-component="name"` is passed to the factory
+ * (once per element). Factories typically wire up `_on`/`_delegate`
+ * listeners and keep state in closure variables — no reactivity involved.
+ *
+ * @param {string} name
+ * @param {(el: Element) => void} initFn
+ * @returns {void}
+ */
+const _libbyComponents = {};
+let _libbyComponentsInitialized = false;
+
+const _component = (name, initFn) => {
+  if (typeof name !== "string" || !name.trim()) {
+    _libbyLog("[_component] Invalid component name:", name);
+    return;
+  }
+
+  if (typeof initFn !== "function") {
+    _libbyLog("[_component] Invalid init function for:", name);
+    return;
+  }
+
+  _libbyComponents[name] = initFn;
+  _libbyLog("[_component] Registered:", name);
+
+  // If components were already initialized (late registration), init any
+  // matching elements that have not been initialized yet.
+  if (_libbyComponentsInitialized) {
+    _initComponents(name);
+  }
+};
+
+const _initComponents = (onlyName = null) => {
+  const names = onlyName ? [onlyName] : Object.keys(_libbyComponents);
+
+  names.forEach((name) => {
+    const initFn = _libbyComponents[name];
+    if (!initFn) return;
+
+    _find(`[data-component="${name}"]`).forEach((el) => {
+      if (el.dataset.libbyComponentInit === "true") return;
+      el.dataset.libbyComponentInit = "true";
+      try {
+        initFn(el);
+      } catch (error) {
+        _libbyLog("[_component] Error initializing:", name, error);
+      }
+    });
+  });
 };
 
 /**
@@ -554,6 +693,9 @@ const _libbyInit = () => {
   window._persistGet = _persistGet;
   window._persistRemove = _persistRemove;
   window._libbyLog = _libbyLog;
+  window._ready = _ready;
+  window._delegate = _delegate;
+  window._component = _component;
 };
 _libbyInit();
 
@@ -563,6 +705,8 @@ if (document.readyState === "loading") {
     if (window._libbyReady) return;
 
     window._libbyReady = true;
+    _initComponents();
+    _libbyComponentsInitialized = true;
     _dispatch(window, "libby:ready");
   });
 } else {
@@ -570,6 +714,8 @@ if (document.readyState === "loading") {
     if (window._libbyReady) return;
 
     window._libbyReady = true;
+    _initComponents();
+    _libbyComponentsInitialized = true;
     _dispatch(window, "libby:ready");
   }, 100);
 }
@@ -596,4 +742,7 @@ export {
   _persistRemove,
   _libbyLog,
   _libbyInit,
+  _ready,
+  _delegate,
+  _component,
 };
